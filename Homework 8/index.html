@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Correlation and Regression</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd4;--ac:#2a5bd7;--ac2:#d9534f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#ececea;--mut:#a0a09a;--card:#202225;--bd:#35373b;--ac:#7aa2ff;--ac2:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#ececea;--mut:#a0a09a;--card:#202225;--bd:#35373b;--ac:#7aa2ff;--ac2:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:.2em 0}h2{font-size:1.2rem;margin:1.6em 0 .5em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:12px 0}
+textarea{width:100%;height:110px;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:8px;font:14px monospace}
+button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:8px 14px;margin:6px 6px 0 0;font:inherit;cursor:pointer}
+button.alt{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.k{color:var(--mut);font-size:.85rem}.v{font:600 1.05rem monospace}
+canvas{width:100%;height:340px;display:block}
+.tw{overflow-x:auto}code,.m{font-family:monospace}
+.ok{color:#2e9e5b;font-weight:600}.bad{color:var(--ac2);font-weight:600}
+.leg span{margin-right:14px;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Correlation and Regression</h1>
+<p>Correlation measures the strength and direction of the <em>linear</em> relationship between two variables. Regression turns that relationship into a prediction rule: the line <span class="m">y = a + b·x</span> that minimizes the sum of squared vertical errors (least squares).</p>
+
+<h2>1. Dataset</h2>
+<div class="card">
+<div class="k">Enter pairs “x, y”, one per line.</div>
+<textarea id="data">1, 2.1
+2, 2.9
+3, 4.2
+4, 4.8
+5, 6.1
+6, 7.2
+7, 7.8
+8, 9.4</textarea>
+<button id="go">Compute</button>
+<button class="alt" id="rnd">Random dataset</button>
+<button class="alt" id="cex">Y = X² (dependent, r = 0)</button>
+</div>
+
+<h2>2. Results</h2>
+<div class="card"><div class="grid" id="stats"></div></div>
+<div class="card"><canvas id="cv"></canvas>
+<div class="leg"><span style="color:var(--ac)">&#9632; y on x</span><span style="color:var(--ac2)">&#9632; x on y</span></div></div>
+<div class="card tw" id="verify"></div>
+
+<h2>3. Theory</h2>
+<div class="card">
+<p><b>Covariance and r.</b> <span class="m">Cov(X,Y) = E[XY] − E[X]E[Y]</span>, and <span class="m">r = Cov(X,Y) / (σx σy)</span>, with −1 ≤ r ≤ 1.</p>
+<p><b>Least squares.</b> Minimize <span class="m">S(a,b) = Σ(yᵢ − a − b·xᵢ)²</span>. Setting ∂S/∂a = 0 and ∂S/∂b = 0 gives the normal equations, whose solution is</p>
+<p class="m">b = Sxy / Sxx = Cov(X,Y) / Var(X) = r·σy/σx<br>a = ȳ − b·x̄</p>
+<p><b>Second regression line.</b> Swapping roles (x on y): <span class="m">d = Sxy/Syy = r·σx/σy</span>, <span class="m">c = x̄ − d·ȳ</span>, i.e. <span class="m">x = c + d·y</span>.</p>
+<p><b>Link between r and the two slopes.</b> <span class="m">b·d = r²</span>, hence <span class="m">r = ±√(b·d)</span>, the geometric mean of the two regression coefficients, with the sign shared by b and d (the sign of Cov). Both lines pass through (x̄, ȳ) and coincide only when |r| = 1.</p>
+</div>
+
+<h2>4. Proof: independence ⇒ uncorrelation</h2>
+<div class="card">
+<p><b>Claim.</b> If X and Y are independent with finite variances, then Cov(X,Y) = 0, hence r = 0.</p>
+<p><b>Proof (discrete case).</b> Independence means <span class="m">P(X=x, Y=y) = P(X=x)·P(Y=y)</span> for all x, y. Then</p>
+<p class="m">E[XY] = Σₓ Σᵧ x·y·P(X=x, Y=y)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σₓ Σᵧ x·y·P(X=x)·P(Y=y)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= (Σₓ x·P(X=x)) · (Σᵧ y·P(Y=y))<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= E[X]·E[Y].</p>
+<p>(Continuous case: replace sums by integrals and the joint density by f(x)·g(y); Fubini’s theorem factorizes the double integral. Finite variances guarantee that E[XY] exists by Cauchy–Schwarz.) Therefore</p>
+<p class="m">Cov(X,Y) = E[XY] − E[X]E[Y] = 0, and r = Cov/(σxσy) = 0. ∎</p>
+<p><b>The converse is false.</b> Let X be uniform on {−1, 0, 1} and Y = X². Then E[X] = 0 and E[XY] = E[X³] = 0, so Cov = 0, yet Y is a function of X, so they are strongly dependent. Correlation only detects <em>linear</em> dependence. Try the button “Y = X²” above.</p>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const f = (v, n = 6) => Number.isFinite(v) ? v.toFixed(n) : "n/a";
+
+function parse() {
+  return $("data").value.split(/\n/).map(l => l.trim().split(/[\s,;]+/).map(Number))
+    .filter(p => p.length >= 2 && p.every(Number.isFinite)).map(p => [p[0], p[1]]);
+}
+
+function compute(pts) {
+  const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const [x, y] of pts) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+  const b = sxy / sxx, a = my - b * mx;      // y = a + b x
+  const d = sxy / syy, c = mx - d * my;      // x = c + d y
+  const r = sxy / Math.sqrt(sxx * syy);
+  return { n, mx, my, sxx, syy, sxy, a, b, c, d, r };
+}
+
+function draw(pts, R) {
+  const cv = $("cv"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const st = getComputedStyle(document.documentElement), col = n => st.getPropertyValue(n).trim();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const px = (x1 - x0 || 1) * .08, py = (y1 - y0 || 1) * .08; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const m = 34, X = x => m + (x - x0) / (x1 - x0) * (W - 2 * m), Y = y => H - m - (y - y0) / (y1 - y0) * (H - 2 * m);
+  g.strokeStyle = col("--bd"); g.fillStyle = col("--mut"); g.font = "11px monospace";
+  g.strokeRect(m, m / 2, W - 1.5 * m, H - 1.5 * m);
+  for (let i = 0; i <= 4; i++) {
+    const xv = x0 + (x1 - x0) * i / 4, yv = y0 + (y1 - y0) * i / 4;
+    g.fillText(xv.toFixed(1), X(xv) - 10, H - m + 14); g.fillText(yv.toFixed(1), 2, Y(yv) + 3);
+  }
+  const line = (ax, ay, bx, by, color) => { g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); g.moveTo(X(ax), Y(ay)); g.lineTo(X(bx), Y(by)); g.stroke(); };
+  if (Number.isFinite(R.b)) line(x0, R.a + R.b * x0, x1, R.a + R.b * x1, col("--ac"));
+  if (Number.isFinite(R.d) && R.d !== 0) line(R.c + R.d * y0, y0, R.c + R.d * y1, y1, col("--ac2"));
+  g.fillStyle = col("--fg");
+  for (const [x, y] of pts) { g.beginPath(); g.arc(X(x), Y(y), 3.5, 0, 7); g.fill(); }
+  g.fillStyle = col("--fg"); g.beginPath(); g.arc(X(R.mx), Y(R.my), 5, 0, 7); g.strokeStyle = col("--fg"); g.lineWidth = 1.5; g.stroke();
+}
+
+function run() {
+  const pts = parse();
+  if (pts.length < 3) { $("stats").innerHTML = "<span class='bad'>Enter at least 3 valid pairs.</span>"; return; }
+  const R = compute(pts);
+  const cell = (k, v) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("stats").innerHTML =
+    cell("n", R.n) + cell("mean x, mean y", f(R.mx, 4) + ", " + f(R.my, 4)) +
+    cell("Sxx, Syy, Sxy", f(R.sxx, 4) + ", " + f(R.syy, 4) + ", " + f(R.sxy, 4)) +
+    cell("r (Pearson)", f(R.r)) + cell("r²", f(R.r ** 2)) +
+    cell("y on x: a, b", f(R.a, 5) + ", " + f(R.b, 5)) +
+    cell("x on y: c, d", f(R.c, 5) + ", " + f(R.d, 5));
+  const prod = R.b * R.d, gm = Math.sign(R.sxy) * Math.sqrt(prod), ok = Math.abs(gm - R.r) < 1e-9;
+  $("verify").innerHTML =
+    `<p class="m">Line 1 (y on x): y = ${f(R.a, 4)} ${R.b < 0 ? "−" : "+"} ${f(Math.abs(R.b), 4)}·x<br>` +
+    `Line 2 (x on y): x = ${f(R.c, 4)} ${R.d < 0 ? "−" : "+"} ${f(Math.abs(R.d), 4)}·y</p>` +
+    `<p class="m">b · d = ${f(prod, 8)}  vs  r² = ${f(R.r ** 2, 8)}<br>` +
+    `sign(Cov)·√(b·d) = ${f(gm, 8)}  vs  r = ${f(R.r, 8)}</p>` +
+    `<p class="${ok ? "ok" : "bad"}">${ok ? "✓ Verified: r is the geometric mean of the two regression coefficients." : "✗ Mismatch (check data: constant variable?)"}</p>`;
+  draw(pts, R);
+}
+
+$("go").onclick = run;
+$("rnd").onclick = () => {
+  const s = Math.random() * 2 - 1, rows = [];
+  for (let i = 1; i <= 20; i++) rows.push(i + ", " + (s * i + (Math.random() - .5) * 8 + 10).toFixed(2));
+  $("data").value = rows.join("\n"); run();
+};
+$("cex").onclick = () => { $("data").value = [-3, -2, -1, 0, 1, 2, 3].map(x => x + ", " + x * x).join("\n"); run(); };
+addEventListener("resize", run);
+run();
+</script>
+</body>
+</html>
